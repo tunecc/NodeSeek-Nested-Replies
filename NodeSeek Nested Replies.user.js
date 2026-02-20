@@ -2,7 +2,7 @@
 // @name         NodeSeek Nested Replies
 // @name:zh-CN   NodeSeek 楼中楼回复
 // @namespace    https://github.com/tunecc/NodeSeek-Nested-Replies
-// @version      1.0
+// @version      1.0.1
 // @description  Nested replies for NodeSeek with cleaner hierarchy, cross-page quote loading, deep auto-collapse, and click-to-hide floor cards via the left rainbow border.
 // @description:zh-CN 为 NodeSeek 提供回复楼中楼：清晰层级、跨页引用加载、深层自动折叠，并支持点击左侧彩色边框一键隐藏/展开楼层。
 // @author       Dean & Gemini
@@ -1143,7 +1143,8 @@
      * 解析单条评论中的楼层引用链接。
      */
     function parseFloorReferenceCandidates(comment, commentMap) {
-        const replyLinks = comment.querySelectorAll('.post-content a[href*="/post-"]');
+        const postContent = comment.querySelector(':scope > .post-content');
+        const replyLinks = postContent ? postContent.querySelectorAll('a[href*="/post-"]') : [];
         let hasAnyFloorReference = false;
         const samePageCandidates = [];
         const crossPageCandidates = [];
@@ -1272,7 +1273,8 @@
      * 解析单条评论中的 @ 提及候选。
      */
     function parseMentionCandidates(comment) {
-        const mentionLinks = comment.querySelectorAll('.post-content a[href^="/member?"]');
+        const postContent = comment.querySelector(':scope > .post-content');
+        const mentionLinks = postContent ? postContent.querySelectorAll('a[href^="/member?"]') : [];
         const normalizedUsernames = [];
         mentionLinks.forEach(mentionLink => {
             if (mentionLink.closest('blockquote') || !mentionLink.textContent.startsWith('@')) {
@@ -1506,6 +1508,8 @@
         userLastCommentMap = new Map();
         commentsToProcessForCrossQuotesGlobal = [];
 
+        // Pass 1: normalize state and build lookup maps up front.
+        // 第一遍：先统一重置状态并建立索引，避免受遍历顺序影响。
         allCommentsInDOM.forEach(comment => {
             comment.classList.remove('nested-processed', 'mention-processed');
             clearReferenceWarning(comment);
@@ -1519,7 +1523,11 @@
             if (authorName !== 'unknown') {
                 userLastCommentMap.set(normalizeUsername(authorName), comment);
             }
+        });
 
+        // Pass 2: apply same-page nesting and collect async tasks.
+        // 第二遍：执行同页嵌套并收集异步任务。
+        allCommentsInDOM.forEach(comment => {
             // Nested comments should not be reprocessed as top-level comments.
             if (comment.parentElement && comment.parentElement.classList.contains('nested-replies-container')) {
                 return;
