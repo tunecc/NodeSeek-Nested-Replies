@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek Nested Replies
 // @name:zh-CN   NodeSeek 楼中楼回复
-// @namespace    http://tampermonkey.net/
+// @namespace    https://github.com/tunecc/NodeSeek-Nested-Replies
 // @version      1.0
 // @description  Nested replies for NodeSeek with cleaner hierarchy, cross-page quote loading, deep auto-collapse, and click-to-hide floor cards via the left rainbow border.
 // @description:zh-CN 为 NodeSeek 提供回复楼中楼：清晰层级、跨页引用加载、深层自动折叠，并支持点击左侧彩色边框一键隐藏/展开楼层。
@@ -12,9 +12,11 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
-// @icon         https://www.google.com/s2/favicons?sz=64&domain=nodeseek.com
+// @icon         https://www.nodeseek.com/static/image/favicon/android-chrome-192x192.png
 // @license      MIT
-// @homepageURL  https://github.com/deanhzed/NodeSeekThreads
+// @homepageURL  https://github.com/tunecc/NodeSeek-Nested-Replies
+// @downloadURL https://update.greasyfork.org/scripts/566828/NodeSeek%20Nested%20Replies.user.js
+// @updateURL https://update.greasyfork.org/scripts/566828/NodeSeek%20Nested%20Replies.meta.js
 // ==/UserScript==
 
 (function () {
