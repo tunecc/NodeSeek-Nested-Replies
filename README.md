@@ -7,14 +7,14 @@
 
 1. https://github.com/deanhzed/NodeSeekThreads
 
-   大部分是从这项目来的
-
+    大部分是从这项目来的
 
 2. https://github.com/zyronon/V2Next-script
 
+
 3. https://github.com/NodeSeekX/userscript
 
-    快捷回复
+   快捷回复
 
 ## 主打功能
 

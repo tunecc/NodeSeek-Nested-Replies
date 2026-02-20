@@ -2,7 +2,7 @@
 // @name         NodeSeek Nested Replies
 // @name:zh-CN   NodeSeek 楼中楼回复
 // @namespace    https://github.com/tunecc/NodeSeek-Nested-Replies
-// @version      1.0.1
+// @version      1.0.2
 // @description  Nested replies for NodeSeek with cleaner hierarchy, cross-page quote loading, deep auto-collapse, and click-to-hide floor cards via the left rainbow border.
 // @description:zh-CN 为 NodeSeek 提供回复楼中楼：清晰层级、跨页引用加载、深层自动折叠，并支持点击左侧彩色边框一键隐藏/展开楼层。
 // @author       Dean & Gemini
@@ -80,6 +80,46 @@
     const nestedAvatarSize = 32; // Nested comment avatar size / 嵌套评论头像大小
     const avatarMargin = 8;      // Avatar margin / 头像外边距
     const nestedIndent = nestedAvatarSize + avatarMargin; // Nested comment indentation / 嵌套评论缩进量
+    const depthRainbowPalette = [
+        [59, 130, 246],  // blue
+        [14, 165, 233],  // sky
+        [16, 185, 129],  // emerald
+        [132, 204, 22],  // lime
+        [245, 158, 11],  // amber
+        [249, 115, 22],  // orange
+        [239, 68, 68],   // red
+        [236, 72, 153],  // pink
+        [217, 70, 239],  // fuchsia
+        [139, 92, 246],  // violet
+        [99, 102, 241],  // indigo
+        [20, 184, 166],  // teal
+    ];
+    const nestedContentIndentMin = 24;
+    const nestedContentIndentStep = 2;
+    const nestedContainerIndentBase = 10;
+    const nestedContainerIndentStep = 2;
+
+    function getDepthColorPair(depth) {
+        const safeDepth = Number.isFinite(depth) ? Math.max(1, Math.floor(depth)) : 1;
+        const paletteIndex = (safeDepth - 1) % depthRainbowPalette.length;
+        const [r, g, b] = depthRainbowPalette[paletteIndex];
+        return {
+            soft: `rgba(${r}, ${g}, ${b}, 0.42)`,
+            strong: `rgb(${r}, ${g}, ${b})`,
+        };
+    }
+
+    function getAdaptiveContentIndent(depth) {
+        const safeDepth = Number.isFinite(depth) ? Math.max(1, Math.floor(depth)) : 1;
+        const reducedIndent = nestedIndent - (safeDepth - 1) * nestedContentIndentStep;
+        return Math.max(nestedContentIndentMin, reducedIndent);
+    }
+
+    function getAdaptiveContainerIndent(depth) {
+        const safeDepth = Number.isFinite(depth) ? Math.max(1, Math.floor(depth)) : 1;
+        const reducedIndent = nestedContainerIndentBase - (safeDepth - 1) * nestedContainerIndentStep;
+        return Math.max(0, reducedIndent);
+    }
 
     /**
      * Applies custom CSS styles to the page.
@@ -160,7 +200,7 @@
                 /* --- Nested container / 嵌套容器 --- */
                 .nested-replies-container {
                     margin-top: 10px;
-                    padding: 2px 0 6px 14px; /* Removed 10px right padding so hover reaches edge */
+                    padding: 2px 0 6px var(--ns-branch-indent, 14px); /* Depth-adaptive indent / 深度自适应缩进 */
                     border-left: none;
                     border-radius: 8px;
                     background: transparent !important; /* Fixed stacking dark backgrounds */
@@ -175,34 +215,21 @@
                     padding: 6px 10px 6px 10px !important;
                     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
                     overflow: visible !important;
-                    border-left: 2px solid rgba(203, 213, 225, 0.4) !important; /* Default subtle guide line */
+                    border-left: 2px solid var(--ns-depth-border-soft, rgba(203, 213, 225, 0.4)) !important;
                     border-radius: 6px !important;
                     transition: border-color .2s cubic-bezier(0.4, 0, 0.2, 1);
                     position: relative;
                 }
                 .dark-layout .nested-replies-container > .content-item.is-nested {
-                    border-left-color: rgba(51, 65, 85, 0.4) !important;
                     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
                 }
                 .nested-replies-container > .content-item.is-nested:last-child {
                     margin-bottom: 0 !important;
                 }
 
-                /* 2. Depth-based Rainbow Border Colors (Base Dimmed 40%) */
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="1"] { border-left-color: rgba(59, 130, 246, 0.4) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="2"] { border-left-color: rgba(16, 185, 129, 0.4) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="3"] { border-left-color: rgba(245, 158, 11, 0.4) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="4"] { border-left-color: rgba(139, 92, 246, 0.4) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="5"] { border-left-color: rgba(236, 72, 153, 0.4) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="6"] { border-left-color: rgba(239, 68, 68, 0.4) !important; }
-
-                /* 3. Premium Hover Feedback (Border Left Only) */
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="1"]:hover { border-left-color: rgb(59, 130, 246) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="2"]:hover { border-left-color: rgb(16, 185, 129) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="3"]:hover { border-left-color: rgb(245, 158, 11) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="4"]:hover { border-left-color: rgb(139, 92, 246) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="5"]:hover { border-left-color: rgb(236, 72, 153) !important; }
-                .nested-replies-container > .content-item.is-nested[data-ns-depth="6"]:hover { border-left-color: rgb(239, 68, 68) !important; }
+                .nested-replies-container > .content-item.is-nested:hover {
+                    border-left-color: var(--ns-depth-border-strong, var(--ns-card-rail-hover)) !important;
+                }
 
                 /* --- Click left rainbow border to collapse one floor / 点击左侧彩条折叠单层 --- */
                 .nested-replies-container > .content-item.is-nested::before {
@@ -333,7 +360,7 @@
                 /* Default nested indent */
                 .is-nested > .post-content,
                 .is-nested > .signature {
-                    margin-left: ${nestedIndent}px;
+                    margin-left: var(--ns-post-indent, ${nestedIndent}px);
                 }
 
                 /* --- Floor badge / 楼层胶囊 --- */
@@ -1454,6 +1481,17 @@
         allComments.forEach(comment => {
             const depth = getCommentDepth(comment);
             comment.dataset.nsDepth = String(depth);
+
+            if (comment.classList.contains('is-nested') && depth > 0) {
+                const depthColor = getDepthColorPair(depth);
+                comment.style.setProperty('--ns-depth-border-soft', depthColor.soft);
+                comment.style.setProperty('--ns-depth-border-strong', depthColor.strong);
+                comment.style.setProperty('--ns-post-indent', `${getAdaptiveContentIndent(depth)}px`);
+            } else {
+                comment.style.removeProperty('--ns-depth-border-soft');
+                comment.style.removeProperty('--ns-depth-border-strong');
+                comment.style.removeProperty('--ns-post-indent');
+            }
         });
 
         const allContainers = Array.from(commentsContainer.querySelectorAll('.nested-replies-container'));
@@ -1465,6 +1503,7 @@
 
             const parentDepth = Number(parentComment.dataset.nsDepth || '0');
             const nestedDepth = parentDepth + 1;
+            container.style.setProperty('--ns-branch-indent', `${getAdaptiveContainerIndent(nestedDepth)}px`);
             const rect = container.getBoundingClientRect();
             const collapseByWidth = rect.width > 0 && rect.width < settings.autoCollapseMinWidth;
             const autoCollapseCandidate = settings.enableAutoCollapse && (nestedDepth >= settings.autoCollapseDepth || collapseByWidth);
