@@ -2,7 +2,7 @@
 // @name         NodeSeek Nested Replies
 // @name:zh-CN   NodeSeek 楼中楼回复
 // @namespace    https://github.com/tunecc/NodeSeek-Nested-Replies
-// @version      1.0.2
+// @version      1.0.3
 // @description  Nested replies for NodeSeek with cleaner hierarchy, cross-page quote loading, deep auto-collapse, and click-to-hide floor cards via the left rainbow border.
 // @description:zh-CN 为 NodeSeek 提供回复楼中楼：清晰层级、跨页引用加载、深层自动折叠，并支持点击左侧彩色边框一键隐藏/展开楼层。
 // @author       Dean & Gemini
@@ -1166,12 +1166,49 @@
     }
 
     /**
+     * Extracts initial author hint from one reply link with quote fallback.
+     * 从单个回复链接提取初始作者提示，支持引用块兜底。
+     */
+    function extractInitialAuthorFromReplyLink(replyLink) {
+        if (!replyLink) return null;
+
+        const directHint = extractInitialAuthorFromReplyText(replyLink.textContent);
+        if (directHint) return directHint;
+
+        const quoteBlock = replyLink.closest('blockquote');
+        if (!quoteBlock) return null;
+
+        const quoteMentions = Array.from(quoteBlock.querySelectorAll('a[href^="/member?"]'));
+        for (const mentionLink of quoteMentions) {
+            const position = mentionLink.compareDocumentPosition(replyLink);
+            if (!(position & Node.DOCUMENT_POSITION_FOLLOWING)) {
+                continue;
+            }
+            const mentionText = (mentionLink.textContent || '').trim();
+            if (mentionText.startsWith('@') && mentionText.length > 1) {
+                return mentionText.substring(1).trim();
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Parses floor-reference links from one comment.
      * 解析单条评论中的楼层引用链接。
      */
     function parseFloorReferenceCandidates(comment, commentMap) {
         const postContent = comment.querySelector(':scope > .post-content');
-        const replyLinks = postContent ? postContent.querySelectorAll('a[href*="/post-"]') : [];
+        const allReplyLinks = postContent ? Array.from(postContent.querySelectorAll('a[href*="/post-"]')) : [];
+        const nonQuoteReplyLinks = allReplyLinks.filter(replyLink => !replyLink.closest('blockquote'));
+        // Fallback: for quote-only replies, use the first floor-link in each blockquote.
+        // 兜底：纯引用回复时，取每个 blockquote 的首个楼层链接。
+        const quoteFallbackReplyLinks = (!nonQuoteReplyLinks.length && postContent)
+            ? Array.from(postContent.querySelectorAll('blockquote'))
+                .map(quoteBlock => quoteBlock.querySelector('a[href*="/post-"]'))
+                .filter(Boolean)
+            : [];
+        const replyLinks = nonQuoteReplyLinks.length ? nonQuoteReplyLinks : quoteFallbackReplyLinks;
         let hasAnyFloorReference = false;
         const samePageCandidates = [];
         const crossPageCandidates = [];
@@ -1180,9 +1217,6 @@
         const currentTopicId = sourcePostInfo?.topicId || '';
 
         replyLinks.forEach((replyLink, index) => {
-            if (replyLink.closest('blockquote')) {
-                return;
-            }
             if (!replyLink.hash || replyLink.hash === '#0') {
                 return;
             }
@@ -1210,7 +1244,7 @@
                 order: index,
                 parentFloorId,
                 parentFloorNum,
-                initialAuthorName: extractInitialAuthorFromReplyText(replyLink.textContent),
+                initialAuthorName: extractInitialAuthorFromReplyLink(replyLink),
                 replyHref: replyLink.href,
                 topicId: hrefInfo.topicId
             };
