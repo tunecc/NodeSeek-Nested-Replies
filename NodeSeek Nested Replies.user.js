@@ -2,7 +2,7 @@
 // @name         NodeSeek Nested Replies
 // @name:zh-CN   NodeSeek 楼中楼回复
 // @namespace    https://github.com/tunecc/NodeSeek-Nested-Replies
-// @version      1.0.3
+// @version      1.0.4
 // @description  Nested replies for NodeSeek with cleaner hierarchy, cross-page quote loading, deep auto-collapse, and click-to-hide floor cards via the left rainbow border.
 // @description:zh-CN 为 NodeSeek 提供回复楼中楼：清晰层级、跨页引用加载、深层自动折叠，并支持点击左侧彩色边框一键隐藏/展开楼层。
 // @author       Dean & Gemini
@@ -497,6 +497,42 @@
                     0% { left: -150%; }
                     100% { left: 150%; }
                 }
+
+                .ns-mainpost-jump {
+                    margin: 0 0 10px;
+                    display: flex;
+                    align-items: center;
+                }
+                .ns-mainpost-jump-link {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 6px 12px;
+                    border-radius: 999px;
+                    border: 1px solid var(--ns-nested-border);
+                    background: linear-gradient(90deg, var(--ns-floor-bg), rgba(255, 255, 255, 0));
+                    color: var(--ns-floor-text);
+                    font-size: 12px;
+                    font-weight: 600;
+                    text-decoration: none !important;
+                    transition: border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+                }
+                .ns-mainpost-jump-link::before {
+                    content: "↗";
+                    font-size: 12px;
+                    line-height: 1;
+                    opacity: 0.75;
+                }
+                .ns-mainpost-jump-link:hover {
+                    color: var(--ns-card-rail);
+                    border-color: var(--ns-card-outline-hover);
+                    box-shadow: 0 2px 6px rgba(15, 23, 42, .08);
+                    transform: translateY(-0.5px);
+                }
+                .ns-mainpost-jump-link:active {
+                    transform: translateY(0);
+                    box-shadow: none;
+                }
             `,
             toastAndWarnings: `
                 /* --- Modern Toast System / 现代通知系统 --- */
@@ -924,6 +960,50 @@
             return parsePostPathInfo(url.pathname);
         } catch (error) {
             return null;
+        }
+    }
+
+    /**
+     * Inserts a lightweight jump entry to topic main post (#0) above comments.
+     * 在评论区上方插入轻量“查看主帖 #0”入口。
+     */
+    function ensureMainPostJumpEntry() {
+        const postInfo = parsePostPathInfo();
+        if (!postInfo || !postInfo.topicId || postInfo.pageNo <= 1) return;
+
+        const commentsContainer = getCommentsContainer();
+        if (!commentsContainer) return;
+
+        const jumpId = 'ns-mainpost-jump';
+        const mainPostUrl = `${window.location.origin}/post-${postInfo.topicId}-1#0`;
+        const bindJumpBehavior = (link) => {
+            if (!link) return;
+            link.href = mainPostUrl;
+            link.target = '_self';
+            link.textContent = '查看#0帖子内容';
+            link.onclick = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                window.location.href = mainPostUrl;
+            };
+        };
+        const existing = document.getElementById(jumpId);
+        if (existing) {
+            const existingLink = existing.querySelector('.ns-mainpost-jump-link');
+            bindJumpBehavior(existingLink);
+            return;
+        }
+
+        const jumpWrapper = document.createElement('div');
+        jumpWrapper.id = jumpId;
+        jumpWrapper.className = 'ns-mainpost-jump';
+        jumpWrapper.innerHTML = `<a class="ns-mainpost-jump-link" href="${mainPostUrl}">查看#0帖子内容</a>`;
+        bindJumpBehavior(jumpWrapper.querySelector('.ns-mainpost-jump-link'));
+
+        if (commentsContainer.parentElement) {
+            commentsContainer.parentElement.insertBefore(jumpWrapper, commentsContainer);
+        } else {
+            commentsContainer.insertAdjacentElement('afterbegin', jumpWrapper);
         }
     }
 
@@ -2822,6 +2902,7 @@
         applyStyles();
         bindFallbackMenuDelegation();
         bindNestedStripeToggleDelegation();
+        ensureMainPostJumpEntry();
 
         await preloadAllPagesReplies();
         await runProcessingPipeline();
