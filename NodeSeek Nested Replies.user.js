@@ -1217,7 +1217,7 @@
         const currentTopicId = sourcePostInfo?.topicId || '';
 
         replyLinks.forEach((replyLink, index) => {
-            if (!replyLink.hash || replyLink.hash === '#0') {
+            if (!replyLink.hash) {
                 return;
             }
 
@@ -1230,6 +1230,13 @@
             // Ignore references pointing to another topic.
             // 跨主题链接不参与楼层嵌套，避免把普通帖内链接错误嵌套。
             if (currentTopicId && hrefInfo.topicId !== currentTopicId) {
+                return;
+            }
+
+            // #0 points to the topic body. Treat it as an explicit floor reference,
+            // so mention fallback won't incorrectly nest this comment.
+            if (replyLink.hash === '#0') {
+                hasAnyFloorReference = true;
                 return;
             }
 
